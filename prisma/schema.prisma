@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model lessons {
+  id                             Int          @id @default(autoincrement())
+  title                          String
+  description                    String?
+  scheduledAt                    DateTime
+  duration                       Int          @default(60)
+  status                         LessonStatus @default(SCHEDULED)
+  content                        String?
+  homework                       String?
+  notes                          String?
+  trainerId                      Int
+  memberId                       Int?
+  createdAt                      DateTime     @default(now())
+  updatedAt                      DateTime
+  isDeleted                      Boolean      @default(false)
+  users_lessons_memberIdTousers  users?       @relation("lessons_memberIdTousers", fields: [memberId], references: [id])
+  users_lessons_trainerIdTousers users        @relation("lessons_trainerIdTousers", fields: [trainerId], references: [id])
+
+  @@index([memberId])
+  @@index([scheduledAt])
+  @@index([trainerId])
+}
+
+model member_feedbacks {
+  id                    Int      @id @default(autoincrement())
+  userId                Int
+  feedbackDate          DateTime
+  homeworkScore         Int?
+  homeworkReason        String?
+  bodyImprovementScore  Int?
+  bodyImprovementReason String?
+  otherExercises        String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime
+  isDeleted             Boolean  @default(false)
+  users                 users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model trainer_sessions {
+  id             Int      @id @default(autoincrement())
+  userId         Int
+  sessionDate    DateTime
+  sessionContent String?
+  photos         String[] @default([])
+  homework       String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime
+  isDeleted      Boolean  @default(false)
+  users          users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model users {
+  id                               Int                @id @default(autoincrement())
+  email                            String             @unique
+  password                         String
+  name                             String
+  phone                            String?
+  role                             UserRole           @default(MEMBER)
+  isActive                         Boolean            @default(true)
+  lastLoginAt                      DateTime?
+  createdAt                        DateTime           @default(now())
+  updatedAt                        DateTime
+  isDeleted                        Boolean            @default(false)
+  trainerId                        Int?
+  lessons_lessons_memberIdTousers  lessons[]          @relation("lessons_memberIdTousers")
+  lessons_lessons_trainerIdTousers lessons[]          @relation("lessons_trainerIdTousers")
+  member_feedbacks                 member_feedbacks[]
+  trainer_sessions                 trainer_sessions[]
+  users                            users?             @relation("usersTousers", fields: [trainerId], references: [id])
+  other_users                      users[]            @relation("usersTousers")
+
+  @@index([trainerId])
+}
+
+enum LessonStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum UserRole {
+  ADMIN
+  TRAINER
+  MEMBER
+}
