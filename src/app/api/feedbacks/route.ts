@@ -7,17 +7,23 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('userId');
     const sessionId = searchParams.get('sessionId');
+    const trainerId = searchParams.get('trainerId');
 
     const where: Record<string, unknown> = { isDeleted: false };
     if (userId) where.userId = parseInt(userId);
     if (sessionId) where.sessionId = parseInt(sessionId);
 
+    // 트레이너 ID가 있으면 해당 트레이너의 회원들 피드백만 조회
+    if (trainerId) {
+      where.users = { trainerId: parseInt(trainerId) };
+    }
+
     const feedbacks = await prisma.member_feedbacks.findMany({
       where,
       orderBy: { feedbackDate: 'desc' },
       include: {
-        users: { select: { id: true, name: true, email: true } },
-        trainer_sessions: { select: { id: true, sessionDate: true } },
+        users: { select: { id: true, name: true, email: true, phone: true } },
+        trainer_sessions: { select: { id: true, sessionDate: true, sessionContent: true } },
       },
     });
 

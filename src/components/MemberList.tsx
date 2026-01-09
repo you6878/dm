@@ -127,13 +127,6 @@ export function MemberList({ onSelectMember }: MemberListProps) {
           </div>
           회원 목록
         </h2>
-        <button
-          onClick={() => setIsAddingMember(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 rounded-xl transition-all duration-300 hover:scale-105"
-        >
-          <Plus className="w-5 h-5" />
-          <span className="font-medium">회원 추가</span>
-        </button>
       </div>
 
       {isAddingMember && (

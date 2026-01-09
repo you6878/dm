@@ -466,23 +466,13 @@ export function MemberView({ user }: MemberViewProps) {
     return `${month}월 ${day}일 (${weekday}요일)`;
   };
 
-  // 모든 사진 추출 (세션 + 피드백)
-  const allPhotos = [
-    ...sessions.flatMap((session) =>
-      session.photos.map((photo) => ({
-        url: photo,
-        date: formatDate(session.date),
-        type: '수업',
-      })),
-    ),
-    ...feedbacks.flatMap((feedback) =>
-      (feedback.photos || []).map((photo) => ({
-        url: photo,
-        date: formatDate(feedback.feedbackDate),
-        type: '숙제',
-      })),
-    ),
-  ];
+  // 수업 사진만 추출
+  const allPhotos = sessions.flatMap((session) =>
+    session.photos.map((photo) => ({
+      url: photo,
+      date: formatDate(session.date),
+    })),
+  );
 
   if (isLoading) {
     return (
@@ -537,7 +527,7 @@ export function MemberView({ user }: MemberViewProps) {
               >
                 <img
                   src={photo.url}
-                  alt={`${photo.type} 사진 - ${photo.date}`}
+                  alt={`수업 사진 - ${photo.date}`}
                   className="w-full h-full object-cover transition-transform group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
@@ -545,18 +535,7 @@ export function MemberView({ user }: MemberViewProps) {
                     <p className="text-white text-xs font-medium">
                       {photo.date}
                     </p>
-                    <p className="text-white/70 text-[10px]">{photo.type}</p>
                   </div>
-                </div>
-                {/* 타입 배지 */}
-                <div
-                  className={`absolute top-1 right-1 px-1.5 py-0.5 text-[10px] rounded-md ${
-                    photo.type === '숙제'
-                      ? 'bg-amber-500/80 text-white'
-                      : 'bg-emerald-500/80 text-white'
-                  }`}
-                >
-                  {photo.type}
                 </div>
                 <div className="absolute inset-0 border-2 border-transparent group-hover:border-violet-400 rounded-xl transition-colors" />
               </button>
