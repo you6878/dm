@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     if (role) where.role = role;
     if (trainerId) where.trainerId = parseInt(trainerId);
 
-    const users = await prisma.user.findMany({
+    const userList = await prisma.users.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       select: {
@@ -25,16 +25,19 @@ export async function GET(request: NextRequest) {
         isActive: true,
         lastLoginAt: true,
         trainerId: true,
-        trainer: { select: { id: true, name: true } },
+        users: { select: { id: true, name: true } },
         createdAt: true,
         updatedAt: true,
       },
     });
 
-    return NextResponse.json(users);
+    return NextResponse.json(userList);
   } catch (error) {
     console.error('Error fetching users:', error);
-    return NextResponse.json({ error: 'Failed to fetch users' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Failed to fetch users' },
+      { status: 500 },
+    );
   }
 }
 
@@ -47,18 +50,21 @@ export async function POST(request: NextRequest) {
     if (!email || !password || !name) {
       return NextResponse.json(
         { error: 'Email, password and name are required' },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
+    const existingUser = await prisma.users.findUnique({ where: { email } });
     if (existingUser) {
-      return NextResponse.json({ error: 'Email already exists' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Email already exists' },
+        { status: 400 },
+      );
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const user = await prisma.user.create({
+    const user = await prisma.users.create({
       data: {
         email,
         password: hashedPassword,
@@ -66,6 +72,7 @@ export async function POST(request: NextRequest) {
         phone,
         role: role || 'MEMBER',
         trainerId: trainerId ? parseInt(trainerId) : undefined,
+        updatedAt: new Date(),
       },
       select: {
         id: true,
@@ -82,7 +89,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(user, { status: 201 });
   } catch (error) {
     console.error('Error creating user:', error);
-    return NextResponse.json({ error: 'Failed to create user' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Failed to create user' },
+      { status: 500 },
+    );
   }
 }
 

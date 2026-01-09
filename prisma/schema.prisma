@@ -31,33 +31,38 @@ model lessons {
 }
 
 model member_feedbacks {
-  id                    Int      @id @default(autoincrement())
+  id                    Int               @id @default(autoincrement())
   userId                Int
+  sessionId             Int?
   feedbackDate          DateTime
   homeworkScore         Int?
   homeworkReason        String?
   bodyImprovementScore  Int?
   bodyImprovementReason String?
   otherExercises        String?
-  createdAt             DateTime @default(now())
+  photos                String[]          @default([])
+  createdAt             DateTime          @default(now())
   updatedAt             DateTime
-  isDeleted             Boolean  @default(false)
-  users                 users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isDeleted             Boolean           @default(false)
+  users                 users             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trainer_sessions      trainer_sessions? @relation(fields: [sessionId], references: [id])
 
   @@index([userId])
+  @@index([sessionId])
 }
 
 model trainer_sessions {
-  id             Int      @id @default(autoincrement())
-  userId         Int
-  sessionDate    DateTime
-  sessionContent String?
-  photos         String[] @default([])
-  homework       String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime
-  isDeleted      Boolean  @default(false)
-  users          users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               Int                @id @default(autoincrement())
+  userId           Int
+  sessionDate      DateTime
+  sessionContent   String?
+  photos           String[]           @default([])
+  homework         String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime
+  isDeleted        Boolean            @default(false)
+  users            users              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  member_feedbacks member_feedbacks[]
 
   @@index([userId])
 }

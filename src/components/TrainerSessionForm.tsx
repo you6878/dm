@@ -8,6 +8,8 @@ import {
   Save,
   X,
   Image as ImageIcon,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import type { Member } from '@/store/fitnessStore';
 
@@ -16,12 +18,16 @@ interface TrainerSessionFormProps {
   onSubmit: () => void;
 }
 
-export function TrainerSessionForm({ member, onSubmit }: TrainerSessionFormProps) {
+export function TrainerSessionForm({
+  member,
+  onSubmit,
+}: TrainerSessionFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [sessionContent, setSessionContent] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [homework, setHomework] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -42,9 +48,13 @@ export function TrainerSessionForm({ member, onSubmit }: TrainerSessionFormProps
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sessionContent.trim()) return;
+    if (!sessionContent.trim()) {
+      setError('수업 내용을 입력해주세요.');
+      return;
+    }
 
     setIsSubmitting(true);
+    setError(null);
 
     try {
       const res = await fetch('/api/sessions', {
@@ -53,17 +63,27 @@ export function TrainerSessionForm({ member, onSubmit }: TrainerSessionFormProps
         body: JSON.stringify({
           userId: member.id,
           sessionDate: new Date().toISOString(),
-          sessionContent,
+          sessionContent: sessionContent.trim(),
           photos,
-          homework,
+          homework: homework.trim() || null,
         }),
       });
 
-      if (res.ok) {
-        onSubmit();
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || '저장에 실패했습니다.');
       }
+
+      // 폼 초기화
+      setSessionContent('');
+      setPhotos([]);
+      setHomework('');
+      onSubmit();
     } catch (err) {
       console.error('Error creating session:', err);
+      setError(
+        err instanceof Error ? err.message : '저장 중 오류가 발생했습니다.',
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -159,13 +179,30 @@ export function TrainerSessionForm({ member, onSubmit }: TrainerSessionFormProps
         />
       </div>
 
+      {/* 에러 메시지 */}
+      {error && (
+        <div className="glass rounded-2xl p-4 border border-rose-500/30 bg-rose-500/10 flex items-center gap-3">
+          <AlertCircle className="w-5 h-5 text-rose-400 flex-shrink-0" />
+          <p className="text-rose-400 text-sm">{error}</p>
+        </div>
+      )}
+
       <button
         type="submit"
         disabled={!sessionContent.trim() || isSubmitting}
         className="w-full py-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed text-white font-bold text-lg rounded-2xl transition-all duration-300 flex items-center justify-center gap-3 shadow-lg shadow-amber-500/25"
       >
-        <Save className="w-5 h-5" />
-        수업 기록 저장하기
+        {isSubmitting ? (
+          <>
+            <Loader2 className="w-5 h-5 animate-spin" />
+            저장 중...
+          </>
+        ) : (
+          <>
+            <Save className="w-5 h-5" />
+            수업 기록 저장하기
+          </>
+        )}
       </button>
     </form>
   );
